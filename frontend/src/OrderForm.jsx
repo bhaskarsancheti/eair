@@ -283,8 +283,10 @@ function OrderProvider({ children }) {
    unchanged — a payload-capture test compares old and new bundles.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const EXCHANGES = ['NSE', 'BSE', 'NFO', 'MCX'];
-const PRODUCTS  = ['CNC', 'MIS', 'NRML', 'MTF'];
+// Equity only: NSE/BSE cash stocks. Derivatives (NFO/BFO) and commodities (MCX)
+// are not offered, and the server refuses them too (risk_checks.check_equity_only).
+const EXCHANGES = ['NSE', 'BSE'];
+const PRODUCTS  = ['CNC', 'MIS', 'MTF'];
 
 /** Same arithmetic as OrderProvider.submit's resolvePrice — display only. */
 function previewLevel(val, isTarget, mode, ref, isBuy) {

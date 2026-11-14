@@ -55,9 +55,9 @@ KITE_POSITIONS = [
     dict(tradingsymbol="RELIANCE", exchange="NSE", product="MIS", quantity=50,
          average_price=1312.40, last_price=1326.85, pnl=722.50, buy_quantity=50,
          sell_quantity=0, instrument_token=738561),
-    dict(tradingsymbol="NIFTY25DEC24800CE", exchange="NFO", product="NRML", quantity=-75,
-         average_price=142.30, last_price=118.65, pnl=1773.75, buy_quantity=0,
-         sell_quantity=75, instrument_token=11111),
+    dict(tradingsymbol="BAJFINANCE", exchange="NSE", product="MIS", quantity=30,
+         average_price=7120.50, last_price=7164.20, pnl=1311.00, buy_quantity=30,
+         sell_quantity=0, instrument_token=81153),
     dict(tradingsymbol="HDFCBANK", exchange="NSE", product="MIS", quantity=0,
          average_price=0, last_price=1741.20, pnl=-310.00, buy_quantity=40,
          sell_quantity=40, instrument_token=341249),
@@ -66,9 +66,9 @@ DHAN_POSITIONS = [
     dict(tradingsymbol="TATAMOTORS", exchange="NSE", product="INTRADAY", quantity=120,
          average_price=712.15, last_price=706.40, pnl=-690.00, buy_quantity=120,
          sell_quantity=0, broker="dhan", security_id=3456),
-    dict(tradingsymbol="SENSEX25DEC81500PE", exchange="BFO", product="NRML", quantity=-40,
-         average_price=210.50, last_price=188.10, pnl=896.00, buy_quantity=0,
-         sell_quantity=40, broker="dhan", security_id=99001),
+    dict(tradingsymbol="TATASTEEL", exchange="NSE", product="INTRADAY", quantity=400,
+         average_price=151.20, last_price=153.85, pnl=1060.00, buy_quantity=400,
+         sell_quantity=0, broker="dhan", security_id=3499),
 ]
 KITE_HOLDINGS = [
     dict(tradingsymbol=s, exchange="NSE", product="CNC", instrument_token=t, quantity=q,
@@ -190,7 +190,8 @@ def _seed():
 
     a = mk("RELIANCE", "zerodha", "MONITORING", 1312.40, 1360.0, 1295.0, qty=50, token=738561)
     b = mk("TATAMOTORS", "dhan", "MONITORING", 712.15, 745.0, 698.0, qty=120, token=3456)
-    mk("NIFTY25DEC24800CE", "zerodha", "MONITORING", 142.30, 95.0, 165.0, direction="SELL", qty=75, token=11111)
+    mk("BAJFINANCE", "zerodha", "MONITORING", 7120.50, 7280.0, 7060.0, qty=30, token=81153)
+    mk("TATASTEEL", "dhan", "MONITORING", 151.20, 158.0, 148.5, qty=400, token=3499)
     mk("HDFCBANK", "zerodha", "WAITING_ENTRY", 1728.0, 1790.0, 1705.0, qty=40, token=341249)
     mk("ICICIBANK", "dhan", "WAITING_ENTRY", 1268.0, 1310.0, 1250.0, qty=60, token=4963)
     mk("WIPRO", "zerodha", "TARGET_TRIGGERED", 248.0, 262.0, 242.0, qty=200, token=969473, exit_px=262.0, r=2.33)
@@ -213,8 +214,8 @@ from contextlib import asynccontextmanager  # noqa: E402
 import asyncio  # noqa: E402
 import time  # noqa: E402
 
-KITE_TICKS = {738561: 1326.85, 11111: 118.65, 341249: 1741.20}
-DHAN_TICKS = {3456: 706.40, 4963: 1279.30}
+KITE_TICKS = {738561: 1326.85, 81153: 7164.20, 341249: 1741.20}
+DHAN_TICKS = {3456: 706.40, 4963: 1279.30, 3499: 153.85}
 
 
 async def _demo_ticks():

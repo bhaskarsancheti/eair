@@ -110,3 +110,27 @@ def check_automation_allowed(req) -> None:
     if used:
         from fastapi import HTTPException
         raise HTTPException(403, f"{AUTOMATION_OFF_MSG} (requested: {', '.join(used)})")
+
+
+EQUITY_EXCHANGES = ("NSE", "BSE")
+EQUITY_PRODUCTS = ("CNC", "MIS", "MTF", "INTRADAY", "CNC_MTF")
+
+
+def check_equity_only(req) -> None:
+    """EAIR trades NSE/BSE cash equities only: refuse derivatives and commodities (HTTP 400).
+
+    Applies to every new order (ticket, both-broker fan-out, webhook). Exits of
+    positions that already exist do not pass through here.
+    """
+    from config import settings
+    if not getattr(settings, "EQUITY_ONLY", True):
+        return
+    exch = str(getattr(req, "exchange", "NSE") or "NSE").upper()
+    prod = str(getattr(req, "product", "") or "").upper()
+    if exch not in EQUITY_EXCHANGES or (prod and prod not in EQUITY_PRODUCTS):
+        from fastapi import HTTPException
+        raise HTTPException(
+            400,
+            f"EAIR trades NSE/BSE cash equities only (exchange {exch}, product {prod or '-'} "
+            f"is not supported). Use NSE or BSE with CNC, MIS or MTF.",
+        )

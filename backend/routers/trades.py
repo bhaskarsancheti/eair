@@ -202,6 +202,7 @@ async def execute_trade(req: ExecuteTradeRequest, force: bool = Query(default=Fa
     # Automated order features (price triggers, iceberg, TIF, EOD SL) are off
     # until the user turns them on in Settings.
     risk_checks.check_automation_allowed(req)
+    risk_checks.check_equity_only(req)
     try:
         # ── Both-broker fan-out ───────────────────────────────────────────────
         # "both" = two fully independent orders (no grouping, no shared id),

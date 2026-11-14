@@ -1,6 +1,6 @@
-# ☀ EAIR — a self-hosted trading terminal for Indian markets
+# ☀ EAIR — a self-hosted equity trading terminal for NSE and BSE
 
-EAIR is a web trading terminal you run **on your own server**, connected to **your own** broker account
+EAIR is a web trading terminal for **Indian cash equities (NSE / BSE)** that you run **on your own server**, connected to **your own** broker account
 (Zerodha Kite Connect and Dhan today). It adds things the broker apps don't have: price-triggered entries,
 stop-loss and target watched tick-by-tick, trailing stops, icebergs, a daily loss limit, auto-login, Telegram alerts and
 one screen across both brokers.
@@ -33,6 +33,7 @@ one screen across both brokers.
 ### One desk, two brokers
 - Zerodha (Kite Connect) and Dhan, both live. (Firstock login exists but is hidden until it can trade;
   set `FIRSTOCK_ENABLED=True` to try it.)
+- **Equity only:** NSE and BSE cash stocks (intraday and delivery). Futures and options are not supported.
 - Route each order to the active broker, a specific broker, or **both at once**.
 - Header chips show each broker's connection state; the active one is the routing switch.
 - Strict broker isolation: one broker's prices, positions and orders are never used for the other.
@@ -42,7 +43,7 @@ one screen across both brokers.
   price and then fire.
 - Target and stop-loss in ₹, points or %, with live risk / reward / R:R and a wrong-side warning.
 - **Advanced:** iceberg orders (chunk size + interval, pause/resume/cancel), time-in-force (cancel or convert to
-  market after N seconds), end-of-day stop-loss, and a risk-based **position sizer** (lot size and capital aware).
+  market after N seconds), end-of-day stop-loss, and a risk-based **position sizer** (risk-per-trade and capital aware).
 - Double-click protection on every button that sends an order.
 
 ### Trade management
@@ -63,8 +64,9 @@ one screen across both brokers.
 | **Settings** — brokers, risk limits, alerts, display, security, in one drawer | ![Settings](docs/screenshots/08_settings.png) |
 | **Order safety** — daily loss limit, order caps and the automated-features switch (off by default) | ![Order safety](docs/screenshots/12_order_safety.png) |
 | **Command palette** (Ctrl/⌘ + K) and keyboard shortcuts — they never place an order | ![Palette](docs/screenshots/09_command_palette.png) |
-| **Five themes** (dark, light, indigo, silver, mono) | ![Light theme](docs/screenshots/10_light_theme.png) |
 | **Phone layout** with bottom navigation | <img src="docs/screenshots/11_mobile.png" width="260"> |
+
+Five themes are built in: light (shown), dark, indigo, silver and mono.
 
 ### Risk controls
 - **Daily loss limit** (circuit breaker) computed from actual fills, reset at IST midnight.

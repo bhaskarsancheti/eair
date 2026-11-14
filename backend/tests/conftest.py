@@ -348,19 +348,23 @@ def _pin_dhan_orders_market_hours(monkeypatch):
     yield
 
 
-# [2026-11-14] Automated order features (price triggers, iceberg, TIF, EOD SL,
-# webhook) are OFF by default in the shipped config. The existing suite tests how
-# those features behave once a user has turned them on, so it runs with the
-# switch on; tests/test_automation_switch_20261114.py covers the default (off).
+# Automated order features (price triggers, iceberg, TIF, EOD SL, webhook) are
+# OFF by default and new orders are limited to NSE/BSE cash equities. Much of the
+# existing suite exercises the engine itself (including F&O-shaped instruments),
+# so it runs with automation on and the equity-only gate off. Tests marked
+# `shipped_defaults` (test_automation_switch_*, test_equity_only_*) keep the
+# shipped values.
 @_pytest_ttl.fixture(autouse=True)
 def _automation_on_for_existing_tests(request):
     from config import settings as _s
-    if request.node.get_closest_marker("automation_default"):
+    if request.node.get_closest_marker("shipped_defaults"):
         yield
         return
-    prev = getattr(_s, "AUTOMATION_ENABLED", False)
+    prev = (getattr(_s, "AUTOMATION_ENABLED", False), getattr(_s, "EQUITY_ONLY", True))
     object.__setattr__(_s, "AUTOMATION_ENABLED", True)
+    object.__setattr__(_s, "EQUITY_ONLY", False)
     try:
         yield
     finally:
-        object.__setattr__(_s, "AUTOMATION_ENABLED", prev)
+        object.__setattr__(_s, "AUTOMATION_ENABLED", prev[0])
+        object.__setattr__(_s, "EQUITY_ONLY", prev[1])

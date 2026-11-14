@@ -174,6 +174,9 @@ class Settings(BaseSettings):
     # the TradingView webhook. OFF by default; turn on in Settings → Risk limits.
     # Stop-loss / target protection on open trades is NOT affected by this switch.
     AUTOMATION_ENABLED: bool = False
+    # NSE/BSE cash equities only: new orders on NFO/BFO/MCX/CDS or with product
+    # NRML are refused (risk_checks.check_equity_only).
+    EQUITY_ONLY: bool = True
 
     # ── Exit supervisor ───────────────────────────────────────────────────────
     # An exit is not done until it FILLS. A REJECTED/CANCELLED exit with shares

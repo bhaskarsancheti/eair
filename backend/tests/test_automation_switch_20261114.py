@@ -14,7 +14,7 @@ from fastapi import HTTPException
 import risk_checks
 from config import settings
 
-pytestmark = pytest.mark.automation_default
+pytestmark = pytest.mark.shipped_defaults
 
 
 def _req(**kw):
