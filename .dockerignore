@@ -1,0 +1,12 @@
+.git
+data
+**/.env
+**/*.db
+**/*.db-*
+**/logs
+**/__pycache__
+**/.pytest_cache
+**/.venv
+frontend/node_modules
+docs
+demo

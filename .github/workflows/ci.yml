@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools
+          # [2026-09-02 FIX] dhanhq is now pinned directly inside
+          # requirements.txt (git+https://...@<commit>) instead of a
+          # separate unpinned `pip install git+https://...` step here — that
+          # second install used to silently override the pin with whatever
+          # commit was HEAD on GitHub at CI run time, defeating the point of
+          # pinning it at all. One install, one source of truth.
+          pip install -r backend/requirements.txt
+          pip install -r backend/tests/requirements-test.txt
+
+      - name: Run pytest
+        run: cd backend && pytest -v
+
+      - name: Dependency vulnerability audit
+        # [2026-09-02 FIX] Runs pip-audit against the environment just
+        # installed above, so a newly-disclosed CVE in any dependency
+        # (including the pinned dhanhq commit and its own transitive deps)
+        # surfaces on every push/PR instead of requiring a human to think to
+        # check. Failing findings fail this job — same "goes red, pings
+        # Telegram via the failure step below" treatment as a test failure.
+        #
+        # --ignore-vuln PYSEC-2020-25: autobahn 19.11.2, hard-pinned by
+        # kiteconnect==5.2.1 (Zerodha's own SDK — `autobahn==19.11.2` is an
+        # exact-version requirement, not a range, so we cannot bump autobahn
+        # independently; only a kiteconnect release can). Ignoring this ONE
+        # known, already-triaged, not-fixable-by-us finding by ID keeps this
+        # check meaningful — every other CVE, including any new one in
+        # autobahn/kiteconnect/dhanhq/anything else, still fails the build.
+        # Revisit if kiteconnect ever relaxes or bumps its autobahn pin.
+        run: |
+          pip install pip-audit
+          pip-audit --ignore-vuln PYSEC-2020-25
+
+      - name: Notify Telegram on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID repo secrets not set — skipping notification."
+            exit 0
+          fi
+          MSG=$(printf 'CI FAILED\nJob: %s\nBranch: %s\nCommit: %s\nRun: %s/%s/actions/runs/%s' \
+            "${{ github.job }}" "${{ github.ref_name }}" "${{ github.sha }}" \
+            "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}")
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MSG}"
+
+  frontend:
+    name: Frontend typecheck & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: cd frontend && npm ci
+
+      - name: Typecheck
+        run: cd frontend && npm run typecheck
+
+      - name: Build
+        run: cd frontend && npm run build
+
+      - name: Notify Telegram on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID repo secrets not set — skipping notification."
+            exit 0
+          fi
+          MSG=$(printf 'CI FAILED\nJob: %s\nBranch: %s\nCommit: %s\nRun: %s/%s/actions/runs/%s' \
+            "${{ github.job }}" "${{ github.ref_name }}" "${{ github.sha }}" \
+            "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}")
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MSG}"

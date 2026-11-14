@@ -1,0 +1,5 @@
+# Test dependencies — install separately from production requirements
+# pip install -r tests/requirements-test.txt --break-system-packages
+
+pytest>=7.4
+pytest-asyncio>=0.23

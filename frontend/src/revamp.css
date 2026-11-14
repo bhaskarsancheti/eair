@@ -1,0 +1,616 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   revamp.css — EAIR UI revamp (2026-10-28), modelled on sibling app's overhaul.
+
+   Rules (same as sibling app DESIGN_CONVENTIONS "Colour (2026-10-27)"):
+   - One meaning per colour, always next to text — never colour alone.
+     BUY blue / SELL orange-red (Kite convention). Status: run green ·
+     wait amber · hold violet · bad red · done grey. Brokers: Zerodha blue,
+     Dhan teal, Firstock violet (outlined). P&L keeps --green / --red.
+   - Colour only on small tags, dots, edges, meters and bars — never on
+     large areas or backgrounds.
+   - Every token is defined for ALL FIVE themes (dark, light, indigo,
+     silver, mono). Mono stays black & white on purpose: its tones are
+     greys and tags are told apart by their text, so green/red stay
+     reserved for P&L exactly as the mono theme was designed (2026-07-11).
+   - New classes are prefixed rv- so they never collide with the legacy
+     sheet in index.html (.card, .pill, .badge, .seg, .b, .r …).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root, [data-theme="dark"] {
+  --buy:  #79a6ff; --buy-bg:  #15233f;
+  --sell: #ff8d5f; --sell-bg: #3a1c10;
+  --run:  #4fc982; --run-bg:  #10291b;
+  --wait: #f0b54a; --wait-bg: #2e220b;
+  --hold: #b39cff; --hold-bg: #221a3a;
+  --bad:  #ff7468; --bad-bg:  #3a1513;
+  --done: #999999; --done-bg: #1a1a1a;
+  --brk-z: #6f9cff; --brk-d: #3fd1b3; --brk-f: #b38cff;
+  --card: #0a0a0a; --faint: #121212; --opt-bg: #1f1f1f;
+  --card-shadow: none;
+  --overlay: rgba(0,0,0,0.55);
+}
+[data-theme="indigo"] {
+  --buy:  #8ea2ff; --buy-bg:  #1d2356;
+  --sell: #ff9a6b; --sell-bg: #3a1d1a;
+  --run:  #4ade80; --run-bg:  #0d2a22;
+  --wait: #fbbf24; --wait-bg: #2a2010;
+  --hold: #c4b5fd; --hold-bg: #2a2155;
+  --bad:  #f87171; --bad-bg:  #3a1424;
+  --done: #8b87c8; --done-bg: #1f1b40;
+  --brk-z: #818cf8; --brk-d: #34d3b4; --brk-f: #d0b8ff;
+  --card: #120f28; --faint: #1a1636; --opt-bg: #262150;
+  --card-shadow: none;
+  --overlay: rgba(5,3,20,0.6);
+}
+[data-theme="light"] {
+  --buy:  #1f5fd1; --buy-bg:  #e7effc;
+  --sell: #c8471b; --sell-bg: #fcebe3;
+  --run:  #1e8a4c; --run-bg:  #e3f4ea;
+  --wait: #a86a00; --wait-bg: #fbf0d9;
+  --hold: #6d4fc2; --hold-bg: #eee9fb;
+  --bad:  #c0352b; --bad-bg:  #fbe5e3;
+  --done: #6f6f6f; --done-bg: #ebebeb;
+  --brk-z: #2f6fe0; --brk-d: #0f8f78; --brk-f: #7b4fd0;
+  --card: #ffffff; --faint: #efefef; --opt-bg: #e6e6e6;
+  --card-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+  --overlay: rgba(0,0,0,0.28);
+}
+[data-theme="silver"] {
+  --buy:  #1d55bd; --buy-bg:  #d9e4f8;
+  --sell: #b23e15; --sell-bg: #f6e0d6;
+  --run:  #157a38; --run-bg:  #d8eedf;
+  --wait: #8a5a00; --wait-bg: #f3e6c4;
+  --hold: #5c3fb0; --hold-bg: #e3dcf6;
+  --bad:  #b02020; --bad-bg:  #f3d9d7;
+  --done: #555555; --done-bg: #dedede;
+  --brk-z: #224ea8; --brk-d: #0b7a66; --brk-f: #6a3fc0;
+  --card: #f2f2f2; --faint: #e3e3e3; --opt-bg: #dadada;
+  --card-shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.05);
+  --overlay: rgba(0,0,0,0.25);
+}
+[data-theme="mono"] {
+  /* Deliberately greyscale — see header note. */
+  --buy:  #000000; --buy-bg:  #ececec;
+  --sell: #000000; --sell-bg: #ffffff;
+  --run:  #000000; --run-bg:  #f0f0f0;
+  --wait: #4a4a4a; --wait-bg: #f4f4f4;
+  --hold: #4a4a4a; --hold-bg: #f4f4f4;
+  --bad:  #000000; --bad-bg:  #e6e6e6;
+  --done: #8a8a8a; --done-bg: #f4f4f4;
+  --brk-z: #000000; --brk-d: #000000; --brk-f: #6a6a6a;
+  --card: #ffffff; --faint: #f5f5f5; --opt-bg: #eeeeee;
+  --card-shadow: none;
+  --overlay: rgba(0,0,0,0.2);
+}
+
+/* ── Numbers ───────────────────────────────────────────────────────────── */
+.rv-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.rv-pos { color: var(--green); }
+.rv-neg { color: var(--red); }
+.rv-muted { color: var(--muted); }
+
+/* ── Tags (small, tinted, always carry text) ───────────────────────────── */
+.rv-tag {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  height: 19px; padding: 0 6px; border-radius: 4px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
+  white-space: nowrap; line-height: 1; vertical-align: middle;
+  background: var(--done-bg); color: var(--done);
+}
+.rv-tag.buy  { background: var(--buy-bg);  color: var(--buy); }
+.rv-tag.sell { background: var(--sell-bg); color: var(--sell); }
+.rv-tag.run  { background: var(--run-bg);  color: var(--run); }
+.rv-tag.wait { background: var(--wait-bg); color: var(--wait); }
+.rv-tag.hold { background: var(--hold-bg); color: var(--hold); }
+.rv-tag.bad  { background: var(--bad-bg);  color: var(--bad); }
+.rv-tag.done { background: var(--done-bg); color: var(--done); }
+.rv-tag.opt  { background: var(--opt-bg);  color: var(--text); font-weight: 600; }
+.rv-tag.outline { background: transparent; border: 1px solid var(--border2, var(--border)); color: var(--muted); font-weight: 600; height: 18px; }
+.rv-tag.brk { background: transparent; border: 1px solid currentColor; height: 18px; font-weight: 600; }
+.rv-tag.brk.z { color: var(--brk-z); }
+.rv-tag.brk.d { color: var(--brk-d); }
+.rv-tag.brk.f { color: var(--brk-f); border-style: dashed; }
+[data-theme="mono"] .rv-tag.sell { border: 1px solid #000; height: 18px; }
+[data-theme="mono"] .rv-tag.bad  { border: 1px solid #000; height: 18px; }
+
+/* ── Status dot ────────────────────────────────────────────────────────── */
+.rv-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; background: var(--done); }
+.rv-dot.run  { background: var(--run); }
+.rv-dot.wait { background: var(--wait); }
+.rv-dot.hold { background: var(--hold); }
+.rv-dot.bad  { background: var(--bad); }
+[data-theme="mono"] .rv-dot.run { background: #000; }
+[data-theme="mono"] .rv-dot.bad { background: #fff; box-shadow: inset 0 0 0 1.5px #000; }
+
+/* ── Card ──────────────────────────────────────────────────────────────── */
+.rv-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--card-shadow);
+  display: flex; flex-direction: column; min-width: 0;
+}
+.rv-card-h {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  min-height: 46px; padding: 8px 14px; border-bottom: 1px solid var(--border);
+}
+.rv-card-acc { width: 3px; height: 14px; border-radius: 2px; background: var(--text); flex: none; }
+.rv-card-acc.buy  { background: var(--buy); }
+.rv-card-acc.sell { background: var(--sell); }
+.rv-card-acc.run  { background: var(--run); }
+.rv-card-acc.wait { background: var(--wait); }
+.rv-card-acc.bad  { background: var(--bad); }
+.rv-card-acc.done { background: var(--done); }
+.rv-card-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+.rv-card-sub   { font-size: 11.5px; color: var(--muted); }
+.rv-card-right { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rv-card-body  { padding: 14px; }
+
+/* ── KPI strip ─────────────────────────────────────────────────────────── */
+.rv-kpis {
+  display: flex; flex-wrap: wrap; align-items: stretch;
+  border-bottom: 1px solid var(--border); padding: 0 20px; background: var(--bg);
+}
+.rv-kpi { padding: 10px 22px 10px 0; margin-right: 22px; border-right: 1px solid var(--border); min-width: 0; }
+.rv-kpi:last-child { border-right: 0; margin-right: 0; }
+.rv-kpi-l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); white-space: nowrap; }
+.rv-kpi-v { font-size: 19px; font-weight: 600; margin-top: 3px; white-space: nowrap; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.rv-kpi-v small { font-size: 12px; font-weight: 500; color: var(--muted); font-family: var(--font); }
+.rv-kpi-s { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+.rv-kpi.dim { opacity: .5; }
+
+/* ── Meter (thin progress bar) ─────────────────────────────────────────── */
+.rv-meter { height: 5px; background: var(--faint); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin-top: 6px; width: 100%; min-width: 120px; }
+.rv-meter > b { display: block; height: 100%; background: var(--text); border-radius: 3px; }
+.rv-meter > b.z { background: var(--brk-z); }
+.rv-meter > b.d { background: var(--brk-d); }
+.rv-meter > b.run  { background: var(--run); }
+.rv-meter > b.wait { background: var(--wait); }
+.rv-meter > b.bad  { background: var(--bad); }
+
+/* ── Filter chips ──────────────────────────────────────────────────────── */
+.rv-chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rv-chip {
+  height: 28px; padding: 0 11px; border: 1px solid var(--border); border-radius: 14px;
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+  color: var(--muted); background: transparent; cursor: pointer; font-family: inherit;
+  white-space: nowrap;
+}
+.rv-chip:hover { color: var(--text); border-color: var(--border2, var(--border)); }
+.rv-chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.rv-chip em { font-style: normal; font-size: 10.5px; opacity: .7; font-family: var(--mono); }
+
+/* ── Segmented control ─────────────────────────────────────────────────── */
+.rv-seg { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; height: 36px; box-sizing: border-box; }
+.rv-seg > button {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 12.5px; font-weight: 500; padding: 0 10px;
+  color: var(--muted); background: transparent; border: 0; border-right: 1px solid var(--border);
+  cursor: pointer; white-space: nowrap;
+}
+.rv-seg > button:last-child { border-right: 0; }
+.rv-seg > button:hover:not(.on):not(:disabled) { color: var(--text); background: var(--faint); }
+.rv-seg > button.on { background: var(--text); color: var(--bg); }
+.rv-seg > button:disabled { opacity: .45; cursor: not-allowed; }
+.rv-seg.side > button { font-weight: 700; font-size: 13px; letter-spacing: .03em; }
+.rv-seg.side > button.buy  { color: var(--buy); }
+.rv-seg.side > button.sell { color: var(--sell); }
+.rv-seg.side > button.buy.on  { background: var(--buy);  color: #fff; }
+.rv-seg.side > button.sell.on { background: var(--sell); color: #fff; }
+[data-theme="mono"] .rv-seg.side > button.on { background: #000; color: #fff; }
+.rv-seg.sm { height: 28px; }
+.rv-seg.sm > button { font-size: 11.5px; padding: 0 8px; }
+
+/* ── Risk bar: stop ← entry → target ───────────────────────────────────── */
+.rv-risk { width: 150px; min-width: 110px; }
+.rv-risk-bar { position: relative; height: 6px; border-radius: 3px; background: var(--faint); border: 1px solid var(--border); margin: 3px 0; }
+.rv-risk-l, .rv-risk-r { position: absolute; top: 0; bottom: 0; }
+.rv-risk-l { right: 50%; border-radius: 3px 0 0 3px; background: var(--done); }
+.rv-risk-r { left: 50%;  border-radius: 0 3px 3px 0; background: var(--done); }
+.rv-risk-l.wait, .rv-risk-r.wait { background: var(--wait); }
+.rv-risk-l.bad { background: var(--bad); }
+.rv-risk-r.run { background: var(--run); }
+.rv-risk-mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text); }
+.rv-risk-t { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: var(--muted); white-space: nowrap; font-family: var(--mono); }
+
+/* ── Header pills / broker chips ───────────────────────────────────────── */
+.rv-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 13px; font-size: 11.5px; color: var(--muted);
+  white-space: nowrap; background: transparent; font-family: inherit; cursor: default;
+}
+.rv-pill b { color: var(--text); font-weight: 600; }
+button.rv-pill { cursor: pointer; }
+button.rv-pill:hover { border-color: var(--border2, var(--border)); color: var(--text); }
+.rv-pill.bad  { border-color: var(--bad);  color: var(--bad); }
+.rv-pill.wait { border-color: var(--wait); color: var(--wait); }
+.rv-bchip {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px;
+  border-radius: 6px; border: 1px solid var(--border); background: transparent;
+  font: inherit; font-size: 11.5px; font-weight: 600; color: var(--text);
+  white-space: nowrap; cursor: pointer;
+}
+.rv-bchip small { font-weight: 500; color: var(--muted); font-size: 10.5px; }
+.rv-bchip.off { color: var(--muted); }
+.rv-bchip.login { border-style: dashed; }
+.rv-bchip.active.z { border-color: var(--brk-z); box-shadow: inset 0 -2px 0 var(--brk-z); }
+.rv-bchip.active.d { border-color: var(--brk-d); box-shadow: inset 0 -2px 0 var(--brk-d); }
+.rv-bchip .rv-route { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; padding: 1px 4px; border-radius: 3px; background: var(--faint); color: var(--muted); }
+.rv-bchip.active .rv-route { background: var(--text); color: var(--bg); }
+
+/* ── Drawer ────────────────────────────────────────────────────────────── */
+.rv-scrim { position: fixed; inset: 0; background: var(--overlay); z-index: 900; }
+.rv-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw);
+  background: var(--bg); border-left: 1px solid var(--border); z-index: 901;
+  display: flex; flex-direction: column; box-shadow: -18px 0 40px rgba(0,0,0,.22);
+}
+.rv-drawer-h { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.rv-drawer-h h3 { margin: 0; font-size: 14px; font-weight: 600; flex: 1; }
+.rv-drawer-b { flex: 1; overflow: auto; padding: 16px; }
+
+/* ── Small buttons used inside new surfaces ────────────────────────────── */
+.rv-btn {
+  height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: var(--text); font: inherit; font-size: 12px;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;
+}
+.rv-btn:hover:not(:disabled) { background: var(--faint); }
+.rv-btn:disabled { opacity: .5; cursor: not-allowed; }
+.rv-btn.exit { color: var(--bad); border-color: var(--bad); }
+.rv-btn.pri  { background: var(--text); color: var(--bg); border-color: var(--text); }
+.rv-btn.icon { width: 30px; padding: 0; justify-content: center; height: 30px; }
+
+/* ── UI kit page (#ui-kit, not linked from nav) ────────────────────────── */
+.rv-kit { padding: 24px; display: flex; flex-direction: column; gap: 22px; overflow: auto; height: 100%; }
+.rv-kit h2 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.rv-kit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ── Header (Phase 1) ──────────────────────────────────────────────────── */
+.rv-header { height: auto; min-height: 52px; gap: 10px; flex-wrap: wrap; row-gap: 0; }
+.rv-header .logo { margin-right: 6px; }
+.rv-header-spacer { flex: 1 1 0; min-width: 8px; }
+.rv-header .header-brokers { gap: 6px; }
+.rv-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 300;
+  min-width: 190px; padding: 5px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.22);
+}
+.rv-menu > button {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 7px 10px; border: 0; border-radius: 5px; background: transparent;
+  color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+}
+.rv-menu > button:hover:not(:disabled), .rv-menu > button.on { background: var(--faint); }
+.rv-menu > button.muted { color: var(--muted); }
+.rv-menu > hr { border: 0; border-top: 1px solid var(--border); margin: 3px 0; }
+
+/* ── Main nav inside the header ─────────────────────────────────────────── */
+.rv-nav.tabs { display: flex; align-items: center; gap: 2px; background: transparent; border: 0; padding: 0; overflow: visible; flex: 0 1 auto; }
+.rv-nav-group { display: inline-flex; align-items: center; gap: 2px; }
+.rv-nav-sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+.rv-nav .tab.rv-nav-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 11px; border-radius: 6px; border: 0;
+  background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 500;
+  cursor: pointer; white-space: nowrap; margin: 0;
+}
+.rv-nav .tab.rv-nav-item:hover { color: var(--text); background: var(--faint); }
+.rv-nav .tab.rv-nav-item.active { background: var(--text); color: var(--bg); border: 0; box-shadow: none; }
+.rv-nav .tab.rv-nav-item.active::after { display: none; }
+.rv-nav-badge {
+  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px;
+  font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--mono); background: var(--run-bg); color: var(--run);
+}
+.rv-nav-badge.wait { background: var(--wait-bg); color: var(--wait); }
+
+/* KPI strip: the two margin cards stay together when the strip wraps */
+.rv-kpi-group { display: flex; }
+.rv-kpi-group .rv-kpi:last-child { border-right: 0; }
+
+/* Nav always sits on its own row under the status chips (one-row header
+   overflowed at 1570 px with both brokers + breaker + health). */
+.rv-nav.tabs { order: 20; flex: 1 0 100%; margin: 0 -20px; padding: 6px 16px; border-top: 1px solid var(--border); overflow-x: auto; }
+.rv-header > .logo { min-height: 52px; }
+@media (max-width: 1024px) {
+  .rv-nav.tabs { margin: 0 -12px; padding: 6px 8px; }
+  .rv-kpis { padding: 0 12px; }
+  .rv-kpi { padding: 8px 14px 8px 0; margin-right: 14px; }
+  .rv-kpi-v { font-size: 16px; }
+}
+@media (max-width: 768px) {
+  .rv-header { min-height: 44px; }
+  .rv-kpis { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .rv-kpis::-webkit-scrollbar { display: none; }
+  .rv-kpi, .rv-kpi-group { flex: none; }
+  .rv-kpi-s { display: none; }
+}
+
+/* ═══ Phase 2 — Trade desk ═══════════════════════════════════════════════ */
+.pane.active.trade-pane { padding-top: 0; background: var(--bg); }
+.trade-col-form, .trade-col-right { border: 0; }
+.trade-col-mid { padding: 16px 12px; }
+.trade-divider { flex: 0 0 4px; background: transparent; }
+.trade-divider::after { content: ""; position: absolute; top: 16px; bottom: 16px; left: 1px; width: 1px; background: var(--border); }
+.trade-divider:hover::after, .trade-divider.dragging::after { background: var(--buy); width: 2px; left: 1px; }
+@media (min-width: 961px) and (max-width: 1366px) {
+  .trade-col-form  { flex: 0 0 320px !important; min-width: 300px; }
+  .trade-col-right { flex: 0 0 250px !important; min-width: 220px; }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  .pane.active.trade-pane { grid-template-columns: minmax(310px, 330px) minmax(0, 1fr); }
+}
+
+/* Form fields (label above control, one 36 px control height) */
+.rv-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 0; }
+.rv-field > span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); white-space: nowrap; font-weight: 600; }
+.rv-field > span em { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--dim); }
+.rv-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.rv-input {
+  height: 36px; box-sizing: border-box; width: 100%; min-width: 0;
+  border: 1px solid var(--border); border-radius: 6px; background: transparent;
+  color: var(--text); padding: 0 10px; font: inherit; font-size: 13.5px; outline: none;
+}
+.rv-input:focus { border-color: var(--buy); }
+.rv-input::placeholder { color: var(--dim); }
+select.rv-input { padding-right: 4px; }
+.rv-input.tgt  { border-color: var(--run); }
+.rv-input.stop { border-color: var(--bad); }
+.rv-output { display: flex; align-items: center; color: var(--muted); font-size: 12px; background: var(--faint); }
+.rv-hint { font-size: 11.5px; color: var(--muted); }
+.rv-hint .hint { font-size: 11.5px; }
+.rv-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; color: var(--text); }
+.rv-check input { width: 15px; height: 15px; accent-color: var(--text); margin: 0; }
+.rv-kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin-top: 10px; font-size: 12px; }
+.rv-kv > span { color: var(--muted); }
+.rv-kv > b { text-align: right; font-weight: 600; }
+.rv-sub { font-size: 10.5px; font-weight: 500; }
+.r-al { text-align: right !important; }
+
+/* Ticket */
+.rv-ticket.oe-outer { padding: 16px 12px 16px 20px; }
+.rv-ticket .rv-card { overflow: visible; }
+.rv-ticket-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.rv-ticket .ac-wrap { position: relative; }
+.rv-ticket .ac-list { z-index: 50; }
+.rv-input-aside { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; pointer-events: none; background: var(--card); padding-left: 6px; }
+.rv-side { height: 42px; }
+.rv-seg.sm > button { padding: 0 6px; }
+.rv-riskline {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+  padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--muted);
+}
+.rv-riskline b { font-weight: 600; }
+.rv-warn { color: var(--wait); flex-basis: 100%; }
+.rv-adv { border-top: 1px dashed var(--border); padding-top: 10px; }
+.rv-adv-h { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
+  background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.rv-adv-tags { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; font-weight: 400; font-size: 11.5px; }
+.rv-adv-b { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.rv-ok { font-size: 12.5px; color: var(--run); }
+.rv-submit {
+  min-height: 46px; border: 0; border-radius: 8px; cursor: pointer; color: #fff; padding: 6px 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font: inherit;
+}
+.rv-submit b { font-size: 14px; letter-spacing: .03em; }
+.rv-submit span { font-size: 11px; opacity: .85; }
+.rv-submit.buy  { background: var(--buy); }
+.rv-submit.sell { background: var(--sell); }
+[data-theme="dark"] .rv-submit.buy, [data-theme="indigo"] .rv-submit.buy { background: #2f6fe0; }
+[data-theme="dark"] .rv-submit.sell, [data-theme="indigo"] .rv-submit.sell { background: #d4561f; }
+[data-theme="mono"] .rv-submit { background: #000; }
+.rv-submit:disabled { opacity: .55; cursor: default; }
+.rv-submit:hover:not(:disabled) { filter: brightness(1.08); }
+
+/* Position sizer (inside Advanced) */
+.rv-sizer { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--faint); }
+.rv-sizer-h { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+.rv-sizer-out { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.rv-sizer-out.capped { border-color: var(--wait); }
+.rv-sizer-out .rv-kv { margin-top: 0; }
+
+/* Right rail */
+.rv-rail.ticket-wrap { display: flex; flex-direction: column; gap: 14px; height: 100%; overflow-y: auto; padding: 16px 20px 16px 12px; }
+.rv-rail .rv-card { flex: none; }
+.rv-pend .rv-meter { margin-top: 5px; min-width: 0; }
+.rv-feed { display: flex; flex-direction: column; }
+.rv-feed-row { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 11.5px; min-width: 0; }
+.rv-feed-row:last-child { border-bottom: 0; }
+.rv-feed-row time { color: var(--muted); flex: none; width: 38px; }
+.rv-feed-row .rv-tag { overflow: hidden; text-overflow: ellipsis; max-width: 100%; flex: 0 1 auto; }
+
+/* Positions */
+.rv-positions { display: flex; flex-direction: column; gap: 10px; height: 100%; overflow: hidden; }
+.rv-ptable.tbl-wrap { border: 0; border-radius: 0 0 10px 10px; flex: 1 1 auto; overflow: auto; }
+.rv-ptable table { width: 100%; border-collapse: collapse; }
+.rv-ptable th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 500;
+  padding: 9px 10px; border-bottom: 1px solid var(--border); background: var(--card); text-align: left; white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+.rv-ptable td { padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; background: var(--card); }
+.rv-ptable tr:hover td { background: var(--faint); }
+.rv-ptable th:last-child, .rv-ptable td:last-child { background: var(--card); box-shadow: none; }
+.rv-ptable tr:hover td:last-child { background: var(--faint); }
+.rv-ptable tr.rv-grp td { background: var(--faint); font-size: 11px; color: var(--muted); padding: 6px 10px; }
+.rv-brk-name.z { color: var(--brk-z); }
+.rv-brk-name.d { color: var(--brk-d); }
+tr.rv-edge-buy  td:first-child { box-shadow: inset 3px 0 0 var(--buy); }
+tr.rv-edge-sell td:first-child { box-shadow: inset 3px 0 0 var(--sell); }
+tr.rv-flat td { color: var(--muted); }
+tr.rv-flat td b { color: inherit; }
+.rv-ptable .actions { display: flex; gap: 6px; }
+.rv-ptable .actions .rv-btn { opacity: .55; }
+.rv-ptable tr:hover .actions .rv-btn, .rv-ptable .actions .rv-btn:focus-visible { opacity: 1; }
+.rv-pcard.rv-edge-buy  { box-shadow: inset 3px 0 0 var(--buy); }
+.rv-pcard.rv-edge-sell { box-shadow: inset 3px 0 0 var(--sell); }
+.rv-pcard.rv-flat { opacity: .6; }
+@media (max-width: 768px) {
+  .rv-positions { height: auto; overflow: visible; }
+  .rv-positions > .rv-card { border: 0; background: transparent; box-shadow: none; }
+  .rv-rail.ticket-wrap, .rv-ticket.oe-outer { padding: 12px; }
+}
+/* Phase 2 fit: the actions column is short enough not to need sticking, and
+   sticking it made it overlap the risk bar when the table was a few px too wide. */
+.rv-ptable th:last-child, .rv-ptable td:last-child { position: static; }
+.rv-ptable th, .rv-ptable td { padding-left: 8px; padding-right: 8px; }
+.rv-ptable .rv-risk { width: 132px; }
+.rv-risk-r.done { background: var(--run); opacity: .45; }
+.rv-risk-l.done { background: var(--bad); opacity: .4; }
+[data-theme="mono"] .rv-risk-r.done, [data-theme="mono"] .rv-risk-l.done { background: #000; opacity: .3; }
+@media (max-width: 1500px) { .rv-ptable .col-avg { display: none; } }
+@media (max-width: 1500px) {
+  .rv-ptable .col-prod { display: none; }
+  .rv-ptable .rv-risk { width: 112px; min-width: 100px; }
+  .rv-ptable .actions .rv-btn { padding: 0 7px; }
+}
+@media (max-width: 1300px) {
+  .rv-ptable th, .rv-ptable td { padding-left: 6px; padding-right: 6px; }
+  .rv-ptable .rv-risk { width: 96px; min-width: 90px; }
+  .rv-ptable .rv-risk-t { font-size: 9.5px; }
+}
+@media (max-width: 1180px) {
+  /* Half-screen widths can still scroll sideways — keep row actions pinned there. */
+  .rv-ptable th:last-child, .rv-ptable td:last-child { position: sticky; right: 0; box-shadow: -1px 0 0 var(--border); }
+}
+
+/* ═══ Phase 3 — Monitor ═════════════════════════════════════════════════ */
+.rv-monitor { display: flex; flex-direction: column; gap: 14px; height: 100%; overflow-y: auto; padding-bottom: 12px; }
+.rv-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rv-vsep { width: 1px; height: 20px; background: var(--border); }
+.rv-search { height: 30px; width: 220px; font-size: 12.5px; }
+.rv-monitor .rv-card { flex: none; }
+.rv-mtable.tbl-wrap { border: 0; border-radius: 0 0 10px 10px; flex: none; overflow-x: auto; }
+.rv-mtable table { width: 100%; border-collapse: collapse; }
+.rv-mtable th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 500;
+  padding: 9px 10px; border-bottom: 1px solid var(--border); background: var(--card); text-align: left; white-space: nowrap; }
+.rv-mtable td { padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; background: var(--card); }
+.rv-mtable tr:last-child td { border-bottom: 0; }
+.rv-mtable tr:hover td { background: var(--faint); }
+.rv-mtable th:last-child, .rv-mtable td:last-child { background: var(--card); }
+.rv-mtable tr:hover td:last-child { background: var(--faint); }
+.rv-mtable .actions { display: flex; gap: 6px; align-items: center; }
+tr.rv-flat-soft td { color: var(--muted); }
+.rv-menu > button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 768px) { .rv-search { width: 100%; } }
+
+/* ═══ Phase 4 — Orders + Holdings ════════════════════════════════════════ */
+.rv-orders, .rv-holdings { display: flex; flex-direction: column; gap: 12px; height: 100%; overflow: hidden; }
+.rv-orders .rv-card, .rv-holdings .rv-card.rv-tablecard { overflow: hidden; }
+.rv-otable.tbl-wrap, .rv-htable.tbl-wrap { overflow: auto; }
+.rv-otable th, .rv-htable th { position: sticky; top: 0; z-index: 2; }
+tr.rv-rej td { background: var(--bad-bg); }
+tr.rv-rej:hover td { background: var(--bad-bg); filter: brightness(1.05); }
+tr.rv-subrow td { background: var(--faint); border-bottom-style: dashed; }
+.rv-orders .orders-subtabs { overflow: visible; }
+.rv-hkpis { border: 1px solid var(--border); border-radius: 10px; background: var(--card); box-shadow: var(--card-shadow); padding: 0 16px; }
+.rv-hkpis .rv-kpi:last-child { border-right: 0; }
+.rv-share { display: inline-flex; align-items: center; gap: 6px; }
+.rv-share > i { display: inline-block; height: 6px; border-radius: 3px; background: var(--brk-z); }
+.rv-share > i.d { background: var(--brk-d); }
+.rv-share > span { font-size: 10.5px; color: var(--muted); min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+.rv-share-track { display: inline-block; width: 90px; height: 6px; border-radius: 3px; background: var(--faint); overflow: hidden; }
+.rv-share-track > i { display: block; height: 100%; border-radius: 3px; background: var(--brk-z); }
+.rv-share-track > i.d { background: var(--brk-d); }
+.rv-mtable tr.rv-rej td:last-child { background: var(--bad-bg); }
+.rv-mtable tr.rv-subrow td:last-child { background: var(--faint); }
+
+/* ═══ Phase 5 — Settings drawer ═════════════════════════════════════════ */
+.rv-drawer.rv-settings { width: min(820px, 100vw); }
+.rv-set-wrap { flex: 1; display: flex; min-height: 0; }
+.rv-set-tabs { width: 170px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-right: 1px solid var(--border); }
+.rv-set-tabs > button { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.rv-set-tabs > button:hover { color: var(--text); background: var(--faint); }
+.rv-set-tabs > button.on { background: var(--faint); color: var(--text); font-weight: 600; }
+.rv-set-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.rv-set-card { flex: none; }
+.rv-set-card input:not([type=checkbox]):not([type=radio]), .rv-set-card select {
+  width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.rv-set-card input:focus, .rv-set-card select:focus { border-color: var(--buy); outline: none; }
+@media (max-width: 700px) {
+  .rv-set-wrap { flex-direction: column; }
+  .rv-set-tabs { width: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .rv-set-tabs > button { white-space: nowrap; }
+}
+
+/* ═══ Phase 5 — Logs ════════════════════════════════════════════════════ */
+.rv-logs { display: flex; flex-direction: column; gap: 12px; height: 100%; overflow: hidden; }
+.rv-logs a.rv-btn { text-decoration: none; }
+.rv-logbox { flex: 1; overflow-y: auto; min-height: 0; }
+.rv-logbox.raw { font-family: var(--mono); font-size: 11.5px; padding: 8px 12px; }
+.rv-logbox.raw .log-row { padding: 3px 0; border-bottom: 1px solid var(--border); }
+.rv-logrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 14px; border-bottom: 1px solid var(--border); font-size: 12.5px; cursor: pointer; }
+.rv-logrow:hover { background: var(--faint); }
+.rv-logrow time { color: var(--muted); width: 62px; flex: none; font-size: 11.5px; }
+.rv-logsum { flex: 1 1 260px; min-width: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-logrow.open .rv-logsum { white-space: normal; }
+.rv-logjson { flex-basis: 100%; margin: 6px 0 2px 72px; padding: 10px 12px; background: var(--faint); border: 1px solid var(--border);
+  border-radius: 6px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word; cursor: text; }
+
+/* ═══ Phase 5 — dialogs, System, Charts (CSS-only) ══════════════════════ */
+/* [2026-10-29] PositionsTab's Monitor / Order dialogs (and TradeModals helpers) use
+   .modal-overlay / .modal-header / .modal-close, which were never defined — the
+   dialog rendered inline at the bottom of the positions column with no overlay.
+   Define them the same way as .overlay so every dialog is a centred pop-up. */
+.overlay, .modal-overlay {
+  position: fixed; inset: 0; z-index: 1000; background: var(--overlay);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0,0,0,.28);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 0 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 14px;
+}
+.modal-close {
+  width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: transparent;
+  color: var(--text); cursor: pointer; flex: none;
+}
+.modal-close:hover { background: var(--faint); }
+.modal input:not([type=checkbox]):not([type=radio]), .modal select {
+  width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: var(--text); font: inherit; font-size: 13px;
+}
+.modal input:focus, .modal select:focus { border-color: var(--buy); outline: none; }
+.modal label { display: block; }
+.modal label > span { display: block; margin-bottom: 4px; }
+
+/* System + Charts: their inline styles read --surface2 / --radius, so redefining them
+   here turns every panel into a card without touching the components. */
+.rv-system, .rv-charts { --surface2: var(--card); --radius: 10px; }
+.rv-system h3 { font-weight: 600; }
+
+
+/* ── Phase 6 (2026-10-29): palette, toasts, LTP flash ───────────────────── */
+.rv-kbtn { font-family: var(--mono, ui-monospace, monospace); font-size: 11px; letter-spacing: .02em; padding: 0 8px; }
+.rv-palette-bg { position: fixed; inset: 0; z-index: 1200; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.rv-palette { width: min(560px, 94vw); background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--card-shadow); overflow: hidden; display: flex; flex-direction: column; max-height: 70vh; }
+.rv-palette-in { border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font-size: 15px; padding: 14px 16px; outline: none; }
+.rv-palette-list { overflow-y: auto; padding: 6px; }
+.rv-palette-group { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 8px 10px 4px; }
+.rv-palette-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font-size: 13px; text-align: left; cursor: pointer; }
+.rv-palette-item.on { background: var(--opt-bg, var(--surface2)); }
+.rv-palette-empty { padding: 16px 12px; color: var(--muted); font-size: 13px; }
+.rv-palette kbd { font-family: var(--mono, ui-monospace, monospace); font-size: 10.5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--muted); background: var(--faint); margin-left: 3px; }
+.rv-palette-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+.rv-palette-foot .rv-muted { margin-left: auto; }
+
+.rv-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1300; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px)); pointer-events: none; }
+.rv-toast { pointer-events: auto; display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer; padding: 10px 12px 10px 14px; border-radius: 10px; border: 1px solid var(--border); border-left: 4px solid var(--done); background: var(--card); color: var(--text); box-shadow: var(--card-shadow); font-size: 13px; animation: rv-toast-in .18s ease-out; }
+.rv-toast span { font-size: 12px; color: var(--muted); }
+.rv-toast.run  { border-left-color: var(--run); }
+.rv-toast.bad  { border-left-color: var(--bad); }
+.rv-toast.wait { border-left-color: var(--wait); }
+.rv-toast.buy  { border-left-color: var(--buy); }
+.rv-toast.sell { border-left-color: var(--sell); }
+@keyframes rv-toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 700px) { .rv-toasts { right: 8px; left: 8px; width: auto; bottom: 72px; } }
+
+.rv-flash { border-radius: 3px; padding: 0 2px; margin: 0 -2px; }
+.rv-flash-up { animation: rv-flash-up .7s ease-out; }
+.rv-flash-dn { animation: rv-flash-dn .7s ease-out; }
+@keyframes rv-flash-up { from { background: var(--run-bg); } to { background: transparent; } }
+@keyframes rv-flash-dn { from { background: var(--bad-bg); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .rv-flash-up, .rv-flash-dn, .rv-toast { animation: none; } }

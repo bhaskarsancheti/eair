@@ -1,0 +1,14 @@
+services:
+  eair:
+    build: .
+    image: eair:local
+    container_name: eair
+    restart: unless-stopped
+    ports:
+      # Localhost only. Reach it through HTTPS (Caddy / nginx / Cloudflare Tunnel)
+      # or an SSH tunnel — never publish 8000 to the internet.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: Asia/Kolkata

@@ -1,0 +1,47 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+alembic>=1.13.0
+PyJWT>=2.8.0
+cryptography>=41.0.0
+kiteconnect>=5.0.1
+sqlalchemy>=2.0.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+httpx>=0.27.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+# One-click auto-login
+pyotp>=2.9.0
+
+# [2026-08-19 FIX] Both were already required by the app (metrics.py imports
+# prometheus_client directly; routers/auth.py's login form handler calls
+# request.form(), which Starlette parses via python-multipart under the
+# hood) but were missing from this file — invisible on any environment
+# where someone had once pip-installed them by hand, fatal (ModuleNotFoundError
+# at import time, crashing the whole app) on a clean install. Confirmed via a
+# VPS restart on 2026-08-19 that hit both, one after the other.
+prometheus_client>=0.19.0
+python-multipart>=0.0.9
+
+# Dhan broker — installs from GitHub (PyPI v2.0.2 is outdated, missing DhanContext).
+#
+# [2026-09-02 FIX] Pinned to a specific commit instead of tracking git HEAD.
+# The broker SDK that places live orders was previously reproducible only by
+# luck — `pip install -r requirements.txt` alone could never install it (the
+# line was deliberately omitted to avoid grabbing the wrong PyPI version),
+# so every install silently depended on a human remembering the separate
+# manual git-install step below, from whatever commit happened to be HEAD
+# that day. `pip install -r requirements.txt` now installs the exact pinned
+# commit on its own — no separate step needed. To move to a newer commit
+# deliberately: bump the hash below, re-run the full test suite, then
+# update this line and the matching one in .github/workflows/ci.yml together.
+# Verified working (full backend test suite green) as of 2026-09-02.
+dhanhq @ git+https://github.com/dhan-oss/DhanHQ-py.git@63b9030d700f0fd331c124fd948ba0b79a6e7fd8
+#
+# [2026-08-19 NOTE] On Windows, installing from git can fail with:
+#   UnicodeDecodeError: 'charmap' codec can't decode byte ... in position ...
+# DhanHQ-py's setup.py reads a file (its README) without specifying an
+# encoding, and Windows' default codepage (cp1252) chokes on a non-ASCII
+# byte in it. Fix: set UTF-8 mode for the install command —
+#   PowerShell:  $env:PYTHONUTF8="1"; pip install -r requirements.txt
+#   cmd.exe:     set PYTHONUTF8=1 && pip install -r requirements.txt

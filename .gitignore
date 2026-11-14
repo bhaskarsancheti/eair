@@ -1,0 +1,43 @@
+# ── Secrets & personal data — never commit ─────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+**/certs/
+*.db
+*.db-*
+*.sqlite*
+backend/logs/
+*.log
+*.tsv
+token.json
+quota.json
+
+# ── Backups, sync tools, scratch ──────────────────────────────
+_backup*/
+_backup*
+_to_delete/
+*.tgz
+*.tar.gz
+*.zip
+*.bak
+*.bak_*
+*.tmp
+.sync.ffs_db
+.fuse_hidden*
+.DS_Store
+.claude/
+CLAUDE.md*
+
+# ── Build / env ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+backend/.venv/
+frontend/node_modules/
+
+# Docker data volume (settings, secrets, database)
+data/
