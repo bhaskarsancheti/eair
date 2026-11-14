@@ -227,7 +227,8 @@ export type WsMessage =
   | { type: 'ICEBERG_UPDATE';     data: unknown }
   | { type: 'TRADES_UPDATE';      data: Trade[] }
   | { type: 'HOLDINGS_UPDATE';    data: Holding[]; tags: ExternallyManagedSymbol[] }
-  | { type: 'LOG';                data: EventLogEntry };
+  | { type: 'LOG';                data: EventLogEntry }
+  | { type: 'POSITIONS_REFRESH' };
 
 
 /** A broker whose positions fetch failed on the most recent poll (2026-08-03).

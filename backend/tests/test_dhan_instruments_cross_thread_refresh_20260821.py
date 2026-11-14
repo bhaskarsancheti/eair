@@ -41,8 +41,13 @@ def _isolate():
     saved = {
         k: getattr(di, k)
         for k in ("_last_loaded", "_load_error", "_load_failed_at",
-                   "_main_loop", "_async_load", "_lookup", "_reverse")
+                   "_main_loop", "_async_load", "_lookup", "_reverse", "_sync_load")
     }
+    # The real async_load() is still called to capture the main loop, but the
+    # CSV download it wraps is stubbed: these tests are about cross-thread
+    # scheduling, and a live download of Dhan's instrument master (tens of MB)
+    # made them time out on CI runners and offline machines.
+    di._sync_load = lambda: True
     yield
     for k, v in saved.items():
         setattr(di, k, v)

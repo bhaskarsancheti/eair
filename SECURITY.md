@@ -17,3 +17,9 @@ If someone claiming to be from this project asks for any of the above, it is a s
 - Set a long, unique `TERMINAL_PASSWORD`.
 - Restrict `backend/.env` to your user (`chmod 600 backend/.env`).
 - Keep your server patched and back up `backend/trading.db` somewhere only you can read.
+
+## Known, accepted dependency advisories
+`kiteconnect` (Zerodha's official SDK, latest 5.2.2) pins `autobahn==19.11.2` exactly, so
+autobahn cannot be upgraded on its own. Its advisories (PYSEC-2020-25, PYSEC-2026-4027) are
+ignored by name in CI; every other advisory fails the build. EAIR uses autobahn only as the
+client for Zerodha's market-data WebSocket. This will be revisited when Zerodha relaxes the pin.

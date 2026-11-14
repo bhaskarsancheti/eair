@@ -30,7 +30,7 @@ function App() {
   const openSettings = useCallback(() => setSettings(true), []);
   const [tradeLeftWidth,  setTradeLeftWidth]  = useState(380);
   const [tradeRightWidth, setTradeRightWidth] = useState(300);
-  const wsRef      = useRef(null);
+  const wsRef      = useRef<WebSocket | null>(null);
   // Exponential-backoff delay for WS reconnects (ms). Starts at 1 s, caps at 60 s.
   // Reset to 1 s on every successful onopen so a stable connection doesn't penalise
   // the next disconnect.
@@ -39,13 +39,13 @@ function App() {
   const [brokerInfo, setBrokerInfo] = useState<BrokerStatus>({ active: 'zerodha', brokers: {} });
 
   // Left divider resize (between form and positions)
-  const startResize = useCallback((e) => {
+  const startResize = useCallback((e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
     const startX = e.clientX;
     const startW = tradeLeftWidth;
     const divider = e.currentTarget;
     divider.classList.add('dragging');
-    const onMove = (ev) => setTradeLeftWidth(Math.max(220, Math.min(700, startW + ev.clientX - startX)));
+    const onMove = (ev: MouseEvent) => setTradeLeftWidth(Math.max(220, Math.min(700, startW + ev.clientX - startX)));
     const onUp   = () => {
       divider.classList.remove('dragging');
       document.removeEventListener('mousemove', onMove);
@@ -56,14 +56,14 @@ function App() {
   }, [tradeLeftWidth]);
 
   // Right divider resize (between positions and ticket+sizer)
-  const startResizeRight = useCallback((e) => {
+  const startResizeRight = useCallback((e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
     const startX = e.clientX;
     const startW = tradeRightWidth;
     const divider = e.currentTarget;
     divider.classList.add('dragging');
     // Moving left → increase right width; moving right → decrease
-    const onMove = (ev) => setTradeRightWidth(Math.max(220, Math.min(600, startW - (ev.clientX - startX))));
+    const onMove = (ev: MouseEvent) => setTradeRightWidth(Math.max(220, Math.min(600, startW - (ev.clientX - startX))));
     const onUp   = () => {
       divider.classList.remove('dragging');
       document.removeEventListener('mousemove', onMove);
@@ -80,18 +80,19 @@ function App() {
       // On failure (server down / network error) explicitly mark ticker offline
       // so the badge flips to "Offline" within one poll cycle rather than staying
       // green indefinitely because the catch was a silent no-op.
-      api('GET', '/api/health').then(h => setTicker(!!h.ticker_connected)).catch(() => setTicker(false));
+      api('GET', '/api/health').then((h: any) => setTicker(!!h.ticker_connected)).catch(() => setTicker(false));
     }, 5000);
-    api('GET', '/api/health').then(h => setTicker(!!h.ticker_connected)).catch(() => setTicker(false));
+    api('GET', '/api/health').then((h: any) => setTicker(!!h.ticker_connected)).catch(() => setTicker(false));
 
     // broker status — fetch once on auth; refreshed on BROKER_SWITCHED event
-    api('GET', '/api/broker/status').then(b => setBrokerInfo(b)).catch(() => {});
+    api('GET', '/api/broker/status').then(b => setBrokerInfo(b as BrokerStatus)).catch(() => {});
 
     // WebSocket
     const connect = () => {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      wsRef.current = new WebSocket(`${proto}//${location.host}/ws`);
-      wsRef.current.onmessage = (e) => {
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      wsRef.current = ws;
+      ws.onmessage = (e: MessageEvent) => {
         try {
           const m = JSON.parse(e.data) as WsMessage;
           try { toastFromWs(m); } catch(_) {}
@@ -108,7 +109,7 @@ function App() {
           }
           else if (m.type === 'BROKER_SWITCHED' || m.type === 'DHAN_AUTH_SUCCESS') {
             // Refresh broker status when a switch or Dhan login happens
-            api('GET', '/api/broker/status').then(b => setBrokerInfo(b)).catch(() => {});
+            api('GET', '/api/broker/status').then(b => setBrokerInfo(b as BrokerStatus)).catch(() => {});
           }
           else if (m.type === 'LTP_UPDATE' && m.data) dispatchLtp(m.data, m.prev_close);
           else if (m.type === 'POSITIONS_UPDATE' && Array.isArray(m.data)) {
@@ -137,18 +138,18 @@ function App() {
       // server-side state.  After a server restart Dhan may be disconnected
       // and Zerodha token may have changed — re-fetching here ensures the
       // header badges and Settings modal reflect reality immediately.
-      wsRef.current.onopen = () => {
+      ws.onopen = () => {
         wsDelayRef.current = 1000;
-        api('GET', '/api/broker/status').then(b => setBrokerInfo(b)).catch(() => {});
-        api('GET', '/api/health').then(h => setTicker(!!h.ticker_connected)).catch(() => {});
+        api('GET', '/api/broker/status').then(b => setBrokerInfo(b as BrokerStatus)).catch(() => {});
+        api('GET', '/api/health').then((h: any) => setTicker(!!h.ticker_connected)).catch(() => {});
       };
       // onerror: some browsers fire this without a subsequent onclose;
       // force-close so the onclose reconnect path always runs.
-      wsRef.current.onerror = () => { wsRef.current.close(); };
+      ws.onerror = () => { ws.close(); };
       // onclose: reconnect with exponential backoff + jitter.
       // 4003 = Policy Violation (unauthorized) — stop retrying;
       // the user needs to re-authenticate before the WS will accept them.
-      wsRef.current.onclose = (evt) => {
+      ws.onclose = (evt: CloseEvent) => {
         if (evt.code === 4003) return;
         // Server is unreachable — immediately reflect that in the UI.
         // brokerInfo retains the last-seen values otherwise, causing both
@@ -159,7 +160,7 @@ function App() {
           brokers: Object.fromEntries(
             Object.entries(prev.brokers).map(([k, v]) => [k, { ...(v as object), connected: false }])
           ),
-        }));
+        }) as BrokerStatus);
         const delay = wsDelayRef.current;
         wsDelayRef.current = Math.min(delay * 2 + Math.random() * 300, 60000);
         setTimeout(connect, delay);
@@ -192,7 +193,7 @@ function App() {
     <BrokerInfoContext.Provider value={brokerInfo}>
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
       <Header ticker={ticker} onRelogin={relogin} onSettings={()=>setSettings(true)}
-              brokerInfo={brokerInfo} onBrokerSwitch={nb => setBrokerInfo(nb)}
+              brokerInfo={brokerInfo} onBrokerSwitch={(nb: BrokerStatus) => setBrokerInfo(nb)}
               nav={<MainNav tab={tab} onTab={setTab} />} />
       {tab === 'trade' && <KpiStrip />}
       {showKit && <div className="content"><UiKit /></div>}
@@ -280,4 +281,4 @@ function App() {
 }
 
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')!).render(<App />);

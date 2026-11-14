@@ -47,9 +47,11 @@ jobs:
         # check meaningful — every other CVE, including any new one in
         # autobahn/kiteconnect/dhanhq/anything else, still fails the build.
         # Revisit if kiteconnect ever relaxes or bumps its autobahn pin.
+        # PYSEC-2026-4027 is a second advisory against the same pinned
+        # autobahn 19.11.2 (kiteconnect 5.2.2, the latest, still pins it).
         run: |
           pip install pip-audit
-          pip-audit --ignore-vuln PYSEC-2020-25
+          pip-audit --ignore-vuln PYSEC-2020-25 --ignore-vuln PYSEC-2026-4027
 
       - name: Notify Telegram on failure
         if: failure()
