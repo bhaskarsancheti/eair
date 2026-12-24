@@ -93,7 +93,7 @@ This runs the full app with made-up prices on your own computer. Orders you plac
 You need [Python 3.11+](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads).
 
 ```bash
-git clone https://github.com/kqf7tbd5hp-oss/eair && cd eair/backend
+git clone https://github.com/bhaskarsancheti/eair && cd eair/backend
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python ../demo/demo_server.py
@@ -125,7 +125,7 @@ These URLs match Step 6. If you later put EAIR on your own HTTPS address, change
 ### Step 5: Install it on the server
 
 ```bash
-git clone https://github.com/kqf7tbd5hp-oss/eair && cd eair
+git clone https://github.com/bhaskarsancheti/eair && cd eair
 docker compose up -d --build
 docker compose logs eair | grep "password is"
 ```
@@ -171,7 +171,7 @@ They stay off until you turn on **Settings → Risk limits → Automated order f
 You need Python 3.11+ and, only to rebuild the interface, Node 20+.
 
 ```bash
-git clone https://github.com/kqf7tbd5hp-oss/eair && cd eair
+git clone https://github.com/bhaskarsancheti/eair && cd eair
 ./start.sh
 ```
 
