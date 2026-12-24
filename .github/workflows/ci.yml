@@ -132,4 +132,5 @@ jobs:
 
       - name: Show logs on failure
         if: failure()
-        run: docker compose logs eair | sed 's/password is:.*/password is: hidden/' | tail -80
+        run: |
+          docker compose logs eair | sed 's/password is:.*/password hidden/' | tail -80
