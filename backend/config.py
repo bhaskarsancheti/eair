@@ -26,11 +26,14 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_CHAT_ID:   str = ""
 
-    # Terminal UI login (recommended on any public host). Set in Settings ›
+    # Terminal UI login (created on first start if blank). Set in Settings ›
     # Security or .env. Both are plaintext; if USERNAME is empty only the
     # password is checked (compat with password-only installs).
     TERMINAL_USERNAME: str = ""
     TERMINAL_PASSWORD: str = ""
+    # With no password set, EAIR creates one on first start. True skips that and
+    # leaves the app open to anyone who can reach it. Demo mode only.
+    ALLOW_NO_PASSWORD: bool = False
 
     # Zerodha one-click auto-login credentials (/api/auth/auto-login).
     # ZERODHA_TOTP_KEY is the BASE32 authenticator seed, NOT a 6-digit code.

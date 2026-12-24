@@ -86,7 +86,7 @@ _auto_login_lock = asyncio.Lock()
 # ── Login page HTML template ──────────────────────────────────────────────────
 
 _LOGIN_HTML = """<!doctype html><html><head><meta charset="utf-8">
-<title>Kite Terminal — Sign in</title>
+<title>EAIR — Sign in</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;display:flex;align-items:center;justify-content:center;
@@ -113,8 +113,8 @@ _LOGIN_HTML = """<!doctype html><html><head><meta charset="utf-8">
   {username_setup_notice}
 </style></head><body>
 <div class="card">
-  <div class="logo">&#913;</div>
-  <div class="app-name">Kite Terminal</div>
+  <div class="logo">&#9728;</div>
+  <div class="app-name">EAIR</div>
   <div class="subtitle">Sign in to continue</div>
   <form method="POST" action="/api/auth/login">
     <label for="f-user">Username</label>

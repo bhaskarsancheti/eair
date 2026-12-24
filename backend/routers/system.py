@@ -178,7 +178,7 @@ async def debug_report():
     lines = []
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    lines.append("# Kite Terminal — Debug Report")
+    lines.append("# EAIR — Debug Report")
     lines.append(f"Generated : {now}")
     lines.append("")
 

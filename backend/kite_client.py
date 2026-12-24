@@ -550,11 +550,37 @@ def get_ltps_by_symbol(keys: list) -> dict:
         return {}
     try:
         kite = get_kite()
+        tok = getattr(kite, "access_token", None)
+        b = _ltp_token_backoff
+        if tok and tok == b["token"] and time.time() < b["until"]:
+            b["skipped"] += 1   # token already rejected: don't hammer Kite or flood the log
+            return {}
         data = kite.ltp(keys)
+        if b["token"] is not None:
+            logger.info(f"get_ltps_by_symbol: Kite token accepted again (skipped {b['skipped']} polls while it was dead)")
+            b.update(token=None, until=0.0, skipped=0, last_log=0.0)
         return {k: v["last_price"] for k, v in data.items()}
     except Exception as e:
+        from kiteconnect.exceptions import TokenException
+        if isinstance(e, TokenException):
+            # Before the daily login the stored token is dead. Pause polls for that
+            # token 60 s at a time; a new token retries at once. Log at most every 10 min.
+            b = _ltp_token_backoff
+            tok = getattr(_kite, "access_token", None)
+            now = time.time()
+            if tok != b["token"] or now - b["last_log"] >= 600:
+                logger.warning(f"get_ltps_by_symbol: Kite rejected the token ({e}); pausing LTP polls 60 s at a time "
+                               f"until a new login (skipped {b['skipped']} so far)")
+                b["last_log"] = now
+            if tok != b["token"]:
+                b["skipped"] = 0
+            b.update(token=tok, until=now + 60)
+            return {}
         logger.warning(f"get_ltps_by_symbol error: {e}")
         return {}
+
+
+_ltp_token_backoff = {"token": None, "until": 0.0, "skipped": 0, "last_log": 0.0}
 
 
 def get_profile() -> dict:

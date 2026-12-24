@@ -1,5 +1,5 @@
 """
-metrics.py — Prometheus metrics definitions for Kite Terminal.
+metrics.py — Prometheus metrics definitions for EAIR.
 
 Exposes via GET /metrics (plain text, Prometheus format).
 Import counters/histograms from here in the modules that record events.
@@ -73,7 +73,7 @@ async def prometheus_metrics(request: Request):
 
     Prometheus configuration example:
         scrape_configs:
-          - job_name: kite_terminal
+          - job_name: eair
             static_configs:
               - targets: ["localhost:8000"]
             params: {}

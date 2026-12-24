@@ -108,3 +108,28 @@ jobs:
           curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "text=${MSG}"
+
+  docker:
+    name: Docker first start
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The README tells people to install this way, so prove that it works:
+      # it builds, creates a password, answers, and is locked without a login.
+      - name: Build and start
+        run: docker compose up -d --build
+
+      - name: Check it
+        run: |
+          for i in $(seq 1 45); do
+            curl -fsS -o /dev/null http://127.0.0.1:8000/api/health && break
+            sleep 2
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:8000/api/health
+          docker compose logs eair | grep -q "password is"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/trades)" = "401"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs eair | sed 's/password is:.*/password is: hidden/' | tail -80

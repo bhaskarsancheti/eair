@@ -102,7 +102,7 @@ async def test_connection(token: str, chat_id: str) -> bool:
                 _API_URL.format(token=token),
                 json={
                     "chat_id":    chat_id,
-                    "text":       "✅ <b>Kite Terminal</b>\nTelegram alerts are working.",
+                    "text":       "✅ <b>EAIR</b>\nTelegram alerts are working.",
                     "parse_mode": "HTML",
                 },
             )

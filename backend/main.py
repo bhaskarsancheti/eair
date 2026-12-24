@@ -28,7 +28,9 @@ Startup sequence (order matters):
 """
 from db_models import OPEN_TRADE_STATUSES
 import asyncio
+import base64
 import datetime
+import hashlib
 import logging
 import logging.handlers as _log_handlers
 import re as _re
@@ -63,7 +65,7 @@ from ticker_supervisor import supervisor
 from dhan_ticker_supervisor import dhan_supervisor
 
 # Auth middleware + startup security helpers (extracted to avoid circular imports)
-from auth import PasswordAuthMiddleware, _check_env_permissions, _ensure_jwt_secret
+from auth import PasswordAuthMiddleware, _check_env_permissions, _ensure_jwt_secret, _ensure_terminal_password
 
 # Background loops (extracted from main.py to keep this file startup-only)
 from loops.positions_poller import run_positions_poll_loop
@@ -166,43 +168,9 @@ class _Suppress401(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(_Suppress401())
 
 
-# ── Static / vendor file paths ────────────────────────────────────────────────
+# ── Static file paths ────────────────────────────────────────────────
 
 STATIC_DIR  = Path(__file__).parent / "static"
-VENDOR_DIR  = STATIC_DIR / "vendor"
-
-# JS libraries served locally so the terminal works without internet access.
-_VENDOR_FILES = {
-    "react.min.js":     "https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/react.production.min.js",
-    "react-dom.min.js": "https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/react-dom.production.min.js",
-    "babel.min.js":     "https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js",
-}
-
-
-def _download_vendor_file(filename: str, url: str) -> None:
-    """Blocking download of a single vendor file — run in a thread pool."""
-    import urllib.request
-    dest = VENDOR_DIR / filename
-    if dest.exists() and dest.stat().st_size > 1000:
-        return  # already downloaded
-    logger.info(f"Downloading vendor file: {filename} …")
-    try:
-        urllib.request.urlretrieve(url, dest)
-        logger.info(f"Vendor OK: {filename} ({dest.stat().st_size:,} bytes)")
-    except Exception as exc:
-        logger.warning(
-            f"Vendor download failed for {filename}: {exc}. "
-            "Frontend will fall back to CDN — ensure internet access on first load."
-        )
-
-
-async def _ensure_vendor_files() -> None:
-    """Download JS vendor files on first run, each via asyncio.to_thread so a
-    slow connection never blocks the event loop."""
-    VENDOR_DIR.mkdir(parents=True, exist_ok=True)
-    for filename, url in _VENDOR_FILES.items():
-        await asyncio.to_thread(_download_vendor_file, filename, url)
-
 
 # ── TIF job helpers ────────────────────────────────────────────────────────────
 # Only called from lifespan() at startup (needs a running loop).
@@ -391,7 +359,7 @@ async def lifespan(app: FastAPI):
     app_state.init_lock()
     # Lets worker threads schedule coroutines onto the loop (see app_state.main_loop).
     app_state.main_loop = asyncio.get_running_loop()
-    logger.info("Starting Kite Terminal backend…")
+    logger.info("Starting EAIR backend…")
 
     # ── Alembic schema migration ──────────────────────────────────────────────
     # Bring the schema to head on every start (idempotent).
@@ -420,7 +388,6 @@ async def lifespan(app: FastAPI):
         )
 
     _init_rotating_log_file()   # re-attach if the migration reset logging
-    await _ensure_vendor_files()
 
     # ── Task tracker — store handles for graceful shutdown ───────────────────
     def _make_task(coro, name: str) -> asyncio.Task:
@@ -680,6 +647,11 @@ async def lifespan(app: FastAPI):
             "Set a terminal password or bind to 127.0.0.1."
         )
 
+    # ── First-start password ─────────────────────────────────────────────────
+    # EAIR never runs without a login: a reverse proxy or tunnel in front of
+    # 127.0.0.1 would otherwise put an open trading API on the internet.
+    _ensure_terminal_password()
+
     # ── Security startup checks ───────────────────────────────────────────────
     from env_guard import protect_env_file, protect_secret_key_file
     protect_env_file()                 # chmod 600 / icacls owner-only on .env
@@ -808,7 +780,8 @@ async def lifespan(app: FastAPI):
 
 # ── App ───────────────────────────────────────────────────────────────────────
 
-app = FastAPI(title="Kite Terminal", version="1.0.0", lifespan=lifespan)
+# The interactive API docs are off: their page loads scripts from a public CDN.
+app = FastAPI(title="EAIR", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
 # ── Global exception handler ──────────────────────────────────────────────────
@@ -853,6 +826,45 @@ async def _global_exception_handler(request: Request, exc: Exception):
 # ── Middleware ────────────────────────────────────────────────────────────────
 
 app.add_middleware(PasswordAuthMiddleware)
+
+
+def _content_security_policy() -> str:
+    """
+    Tell the browser to load and contact nothing except this server.
+
+    The inline script in index.html is allowed by its hash, so no other inline
+    script can run. This is what enforces the README's "no third parties" promise.
+    """
+    hashes = ""
+    try:
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        for body in _re.findall(r"<script>(.*?)</script>", html, _re.S):
+            digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
+            hashes += f" 'sha256-{digest}'"
+    except OSError as exc:
+        logger.warning(f"Could not read index.html for the security policy: {exc}")
+    return (
+        "default-src 'self'; "
+        f"script-src 'self'{hashes}; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; "
+        "connect-src 'self'; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'"
+    )
+
+
+_CSP = _content_security_policy()
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = _CSP
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     # Never wildcard with credentials. Own origins only (the Vite dev proxy is

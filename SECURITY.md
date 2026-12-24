@@ -14,9 +14,16 @@ If someone claiming to be from this project asks for any of the above, it is a s
 
 ## Running EAIR safely
 - Keep `HOST=127.0.0.1` and put HTTPS in front (Caddy, nginx, or a Cloudflare Tunnel).
-- Set a long, unique `TERMINAL_PASSWORD`.
+- Keep the password EAIR creates on first start, or set your own long, unique `TERMINAL_PASSWORD`.
 - Restrict `backend/.env` to your user (`chmod 600 backend/.env`).
 - Keep your server patched and back up `backend/trading.db` somewhere only you can read.
+
+## What EAIR does to protect you
+- It creates a login password on first start if you don't set one. Only demo mode runs without it
+  (`ALLOW_NO_PASSWORD`, which you should never set on a real install).
+- A Content-Security-Policy tells the browser to load and contact nothing except your own server.
+- Broker secrets are encrypted on disk. The key is on the same server, so this does not help if the whole
+  server is taken over. The README lists what is not encrypted.
 
 ## Known, accepted dependency advisories
 `kiteconnect` (Zerodha's official SDK, latest 5.2.2) pins `autobahn==19.11.2` exactly, so

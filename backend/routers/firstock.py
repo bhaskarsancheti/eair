@@ -1,5 +1,5 @@
 """
-routers/firstock.py — Firstock login endpoints (Kite Terminal).
+routers/firstock.py — Firstock login endpoints (EAIR).
 
     GET  /api/auth/firstock/status        — session + credential status (no secrets)
     POST /api/auth/firstock/credentials   — save credentials (partial update)

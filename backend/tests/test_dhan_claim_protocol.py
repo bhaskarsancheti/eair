@@ -3,7 +3,6 @@ import os, sys, json, time, tempfile, multiprocessing as mp
 
 STORE_DIR = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp()
 os.environ["DHAN_TOKEN_STORE_PATH"] = os.path.join(STORE_DIR, "token.json")
-sys.path.insert(0, "/sessions/amazing-brave-mayer/mnt/Server_kite-terminal /backend")
 
 MINTLOG = os.path.join(STORE_DIR, "mints.log")
 

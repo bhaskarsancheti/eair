@@ -1,5 +1,5 @@
 """
-firstock_session.py — Kite Terminal glue for the Firstock automated login.
+firstock_session.py — EAIR glue for the Firstock automated login.
 
 LOGIN ONLY. Firstock is not a trading broker in this terminal yet: it is NOT in
 app_state.broker_registry, /api/broker/status or the broker switcher, and no

@@ -50,6 +50,7 @@ os.environ.setdefault("TELEGRAM_CHAT_ID",      "")
 # able to observe -- let alone depend on -- a developer's real credentials.
 os.environ.setdefault("TERMINAL_USERNAME",     "")
 os.environ.setdefault("TERMINAL_PASSWORD",     "")
+os.environ["ALLOW_NO_PASSWORD"] = "True"   # never write a generated password to a real .env
 
 # Add backend directory to path so test files can import app modules directly
 BACKEND_DIR = Path(__file__).parent.parent

@@ -123,6 +123,31 @@ def _check_env_permissions() -> None:
         logger.debug(f"Could not check .env permissions: {_perm_exc}")
 
 
+# ── First-start password ──────────────────────────────────────────────────────
+
+def _ensure_terminal_password() -> bool:
+    """
+    Generate a login password if none is set, save it to .env and print it once.
+
+    Printed to the console only, never through `logging`, so it does not end up
+    in the log files or the Logs tab. ALLOW_NO_PASSWORD=True (used by demo mode)
+    skips this. Returns True when a password was created.
+    """
+    if settings.TERMINAL_PASSWORD or settings.ALLOW_NO_PASSWORD:
+        return False
+    password = secrets.token_urlsafe(18)
+    _save_to_env({"TERMINAL_PASSWORD": password})
+    patch_settings(TERMINAL_PASSWORD=password)
+    line = "─" * 62
+    print(
+        f"{line}\n EAIR first start: your terminal password is:  {password}\n"
+        " It is saved as TERMINAL_PASSWORD in your .env file. Leave the\n"
+        " username empty unless you set one. This message is shown only once.\n"
+        f"{line}", flush=True,
+    )
+    return True
+
+
 # ── JWT helpers ───────────────────────────────────────────────────────────────
 
 def _ensure_jwt_secret() -> str:

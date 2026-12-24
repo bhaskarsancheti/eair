@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────
-#  Kite Terminal Launcher
+#  EAIR Launcher
 #  Usage: ./start.sh
 #
 #  Optional env vars (can be set before running):
@@ -18,6 +18,7 @@ VENV_DIR="$BACKEND_DIR/.venv"
 # ── 1. Create .env if it doesn't exist ───────────────────
 if [ ! -f "$ENV_FILE" ]; then
     cp "$SCRIPT_DIR/.env.example" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
     echo "  [+] Created backend/.env from example (credentials can be entered in the UI)"
 fi
 
@@ -77,7 +78,7 @@ if [ -d "$FRONTEND_DIR" ]; then
     if ! command -v node &>/dev/null; then
         echo "  [!] node not found — skipping frontend build (pre-built static assets will be used)"
     else
-        npm install --silent
+        npm ci --silent
         npm run build
         echo "  [+] Frontend built successfully"
     fi
@@ -87,7 +88,7 @@ fi
 # ── 6. Launch backend ────────────────────────────────────
 echo ""
 echo "  ╔══════════════════════════════════════╗"
-echo "  ║        KITE TERMINAL  v1.0           ║"
+echo "  ║             EAIR  v1.0               ║"
 echo "  ║  Open http://localhost:8000           ║"
 echo "  ╚══════════════════════════════════════╝"
 echo ""

@@ -24,7 +24,7 @@ os.chdir(BACKEND)
 
 _tmp = tempfile.mkdtemp(prefix="eair-demo-")
 os.environ.update({
-    "TERMINAL_PASSWORD": "",
+    "TERMINAL_PASSWORD": "", "ALLOW_NO_PASSWORD": "True",
     "DATABASE_PATH": os.path.join(_tmp, "demo.db"),
     "ZERODHA_AUTO_LOGIN": "False",
     "DHAN_AUTO_LOGIN": "False",

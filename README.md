@@ -6,12 +6,14 @@ stop-loss and target watched tick-by-tick, trailing stops, icebergs, a daily los
 one screen across both brokers.
 
 > **Nobody else is in the loop.** There is no EAIR server, account, telemetry or "phone home". Your API keys,
-> passwords, TOTP seed and trade history stay on the machine you install it on. The only outbound connections
-> are to your broker's own API (and to Telegram, if you turn alerts on).
+> passwords, TOTP seed and trade history stay on the machine you install it on. Once installed, EAIR contacts only
+> your broker, and Telegram if you turn alerts on. [See every address it contacts, and check it yourself](#your-data-and-privacy).
+
+**Start here:** [Try the demo](#step-1-try-the-demo-no-account-needed) · [Set it up](#step-by-step-guide) · [Privacy](#your-data-and-privacy) · [Rules for traders in India](#rules-for-traders-in-india)
 
 ![Trade desk](docs/screenshots/01_trade_desk.png)
 
-*All screenshots use made-up demo data — see [Demo mode](#try-it-first-demo-mode).*
+*All screenshots use made-up demo data — see [the demo](#step-1-try-the-demo-no-account-needed).*
 
 ---
 
@@ -20,9 +22,8 @@ one screen across both brokers.
 - **Not investment advice. No warranty.** This is free software provided as-is (MIT licence). It places real
   orders with real money. Bugs, broker outages and network failures can and do happen. You are fully responsible
   for every order it places.
-- **SEBI retail-algo rules (in force from 1 April 2026) apply to you.** Broker APIs only accept orders from a
-  **static IP registered to your own account**, servers must be in India, and self-built tools are for you and
-  your immediate family only. Check your broker's current API terms before using automated features.
+- **Check that you are allowed to use it.** SEBI's retail-algo rules apply to orders sent through a broker's API.
+  See [Rules for traders in India](#rules-for-traders-in-india).
 - **Automated order features are OFF by default.** Price-triggered entries, iceberg, time-in-force,
   end-of-day SL and the TradingView webhook place orders without a click at that moment, so they stay off
   until you turn on **Settings → Risk limits → Automated order features**. Learn them in demo mode first.
@@ -79,43 +80,163 @@ Five themes are built in: light (shown), dark, indigo, silver and mono.
 - TradingView webhook signals (rate-limited, de-duplicated, secret-protected).
 
 ### Security
-- Password-protected UI (session cookie / JWT), login rate limiting.
-- Broker secrets encrypted at rest on your server.
+- Always behind a login. If you don't set a password, EAIR creates a strong one on first start. Repeated wrong
+  passwords are blocked for a while.
+- Broker secrets are encrypted on your server's disk ([what is and isn't encrypted](#what-is-stored-and-what-is-encrypted)).
+- The browser is told to load and contact nothing except your own EAIR server.
 
-## Try it first: demo mode
+## Step-by-step guide
 
-Runs the full app with fake prices and **no broker account**. Nothing is sent anywhere.
+### Step 1: Try the demo (no account needed)
+
+This runs the full app with made-up prices on your own computer. Orders you place go nowhere.
+You need [Python 3.11+](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads).
 
 ```bash
-cd backend
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/kqf7tbd5hp-oss/eair && cd eair/backend
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python ../demo/demo_server.py      # open http://127.0.0.1:8010
+python ../demo/demo_server.py
 ```
 
-## Install for real
+Open <http://127.0.0.1:8010>. Press `Ctrl+C` in the terminal to stop. If you like it, carry on.
 
-You need: an Indian VPS with a **static IP** (register it with your broker), Python 3.11+, Node 20+ (only to
-rebuild the UI), and your own Kite Connect and/or Dhan API credentials.
+### Step 2: Ask your broker
+
+Read [Rules for traders in India](#rules-for-traders-in-india), then ask your broker whether you may use a
+self-hosted tool like this one on your account.
+
+### Step 3: Get a server
+
+Rent a small Linux server **in India** with a **static IP** (one that never changes), and install
+[Docker](https://docs.docker.com/engine/install/) on it. Register that IP with your broker for API orders.
+
+### Step 4: Create your own API key
+
+Use your own key and never share it with anyone, including the people who make EAIR.
+
+| Broker | Where | Redirect URL to enter |
+|---|---|---|
+| Zerodha | [developers.kite.trade](https://developers.kite.trade) | `http://127.0.0.1:8000/auth/callback` |
+| Dhan | Dhan web → DhanHQ Trading APIs | `http://127.0.0.1:8000/api/auth/dhan/callback` |
+
+These URLs match Step 6. If you later put EAIR on your own HTTPS address, change them to that address.
+
+### Step 5: Install it on the server
 
 ```bash
-git clone <this repo> && cd eair
-cp .env.example backend/.env       # then edit backend/.env
-./start.sh                         # or: docker compose up -d --build (see DOCKER.md)
+git clone https://github.com/kqf7tbd5hp-oss/eair && cd eair
+docker compose up -d --build
+docker compose logs eair | grep "password is"
 ```
 
-Then open the app, set a strong `TERMINAL_PASSWORD`, add broker credentials under **Settings → Brokers**,
-and set the daily loss limit and order caps under **Settings → Risk limits** before your first trade.
-Keep the app on `127.0.0.1` behind HTTPS (e.g. Caddy or a Cloudflare Tunnel) — never expose port 8000 directly.
+The last command shows your EAIR password. Save it in a password manager.
+
+### Step 6: Open it privately
+
+Run this on **your own computer** and leave it open. It is a private, encrypted link to your server:
+
+```bash
+ssh -L 8000:127.0.0.1:8000 you@your-server
+```
+
+Then open <http://127.0.0.1:8000>, leave the username empty and enter the password.
+**Never open port 8000 to the internet.** To use EAIR from a phone, see [DOCKER.md](DOCKER.md#network-and-security).
+
+### Step 7: Connect your broker
+
+Go to **Settings → Brokers**, enter your key and secret, save, then log in to the broker.
+
+### Step 8: Set your safety limits
+
+Go to **Settings → Risk limits** and set the **daily loss limit**, **max quantity** and **max order value**.
+They are off until you set them.
+
+### Step 9: Place one tiny order
+
+Buy **one share** of a low-priced stock with a stop-loss. Check the order in your broker's own app, then exit it from EAIR
+and check again. Do this before you trust it with a real position. Always keep the broker's own app ready as a backup.
+
+### Step 10: Automated features, only if you need them
+
+They stay off until you turn on **Settings → Risk limits → Automated order features**. Learn them in the demo first.
+
+**To update:** `git pull && docker compose up -d --build`, outside market hours. Your settings and trades are kept.
+
+**To remove everything:** run `docker compose down`, delete the `eair` folder, then delete the API key at your broker.
+
+<details>
+<summary>Installing without Docker</summary>
+
+You need Python 3.11+ and, only to rebuild the interface, Node 20+.
+
+```bash
+git clone https://github.com/kqf7tbd5hp-oss/eair && cd eair
+./start.sh
+```
+
+The password is printed on first start and saved in `backend/.env`. Zerodha auto-login needs this kind of install,
+because it uses a headless browser that the Docker image doesn't include.
+</details>
 
 ## Your data and privacy
-- Everything lives in `backend/.env` and `backend/trading.db` on **your** server. Neither is in this repository.
-- No analytics, no update checks, no third-party calls except your broker's API and (optionally) Telegram.
-- **The maintainers will never ask for your API key, password, PIN or TOTP.** Anyone who does is a scammer.
+
+### Every address EAIR contacts
+
+| When | Address | Why |
+|---|---|---|
+| You use Zerodha | `*.kite.trade`, `kite.zerodha.com` | Login, prices, orders |
+| You use Dhan | `*.dhan.co` | Login, prices, orders, stock list |
+| You turn on alerts | `api.telegram.org` | Sends alerts to **your** bot |
+| You turn on Firstock (hidden by default) | `api.firstock.in` | Login |
+| You install or update | GitHub, PyPI, npm, Docker Hub, Debian | Downloads the software |
+
+Your browser contacts only your own EAIR server. Telegram alerts contain trade details such as the stock, quantity and
+price, so leave them off if you don't want those on Telegram. Your broker and server provider have their own privacy policies.
+
+### What is stored, and what is encrypted
+
+Everything is on **your** server: with Docker in `data/` (logs stay inside the container), otherwise in `backend/.env`, `backend/trading.db`,
+`backend/logs/` and `~/.kite-terminal/`.
+
+| Encrypted on disk | Not encrypted |
+|---|---|
+| Broker API secrets and access tokens, Zerodha password, Dhan PIN, TOTP seeds, Telegram bot token | Your EAIR login password, session and webhook secrets, broker user and client IDs, API key IDs, trade history, logs |
+
+The encryption key is on the same server. It protects you if `.env` leaks by itself, **not** if someone takes over the
+whole server. So keep the server updated and don't share access to it.
+
+### Check it yourself
+
+You don't have to trust us:
+
+- **Browser:** open the demo, press `F12`, choose **Network** and click around. Every request goes to `127.0.0.1`.
+- **Code:** list every web address in the code:
+  ```bash
+  grep -rnoE "(https?|wss?)://[A-Za-z0-9./_-]+" backend --include=*.py --exclude-dir=.venv
+  ```
+- **Automatic test:** [this test](backend/tests/test_public_release_20261224.py) fails if the page ever loads anything
+  from another site.
+- **Ask someone you trust** who can read code to review it before you connect a real account.
+
+**We will never ask for your API key, password, PIN or TOTP, and never message you first.** Anyone who does is a scammer.
+
+## Rules for traders in India
+
+This is a plain summary, not legal advice. Rules change, so check with your broker.
+
+- Under SEBI's retail-algo framework, API orders must come from a **static IP registered with your broker**.
+- The self-hosted route is meant for traders who build their own tools, for themselves and their immediate family.
+- An NSE circular of 20 November 2026 (NSE/INSP/77559) tightened who may have static-IP access. Your broker may ask you to
+  sign an undertaking. We have not seen it say whether running **downloaded open-source software** qualifies, so
+  **ask your broker before you connect a real account.**
+- EAIR is not approved or endorsed by SEBI, NSE, BSE, Zerodha, Dhan or Firstock, and is not connected with them.
+- EAIR gives no tips, signals or strategies. It is free, and nobody involved manages money or offers paid setup.
 
 ## Contributing / security
 See [SECURITY.md](SECURITY.md) to report a vulnerability privately, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 for the rules any change must keep.
 
 ## Licence
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Charts use [TradingView Lightweight Charts](https://github.com/tradingview/lightweight-charts)
+(Apache 2.0), included in this repository.
